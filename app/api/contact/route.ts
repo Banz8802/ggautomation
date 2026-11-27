@@ -11,6 +11,7 @@ interface ContactPayload {
   preferredBranch?: string;
   service?: string;
   systemPreference?: string;
+  facilityType?: string;
   monthlyBill?: number | string;
   estimatedKwp?: number | string;
   estimatedSavings?: string;
@@ -91,6 +92,11 @@ export async function POST(request: Request) {
             <tr style="background-color: #fffbeb; border-bottom: 1px solid #fef3c7;">
               <td style="padding: 10px 14px; font-weight: bold; color: #92400e;">Monthly Electric Bill:</td>
               <td style="padding: 10px 14px; color: #b45309; font-weight: bold; font-size: 15px;">₱${Number(data.monthlyBill).toLocaleString('en-US')} / mo</td>
+            </tr>` : ''}
+            ${data.facilityType ? `
+            <tr style="border-bottom: 1px solid #e2e8f0;">
+              <td style="padding: 10px 14px; font-weight: bold; color: #475569;">Facility Type:</td>
+              <td style="padding: 10px 14px; color: #091833;">${data.facilityType}</td>
             </tr>` : ''}
             ${data.estimatedKwp ? `
             <tr style="background-color: #f0fdf4; border-bottom: 1px solid #dcfce7;">
@@ -183,10 +189,13 @@ export async function POST(request: Request) {
       message: `Your inquiry has been submitted for ${TARGET_EMAIL}. Our solar engineering team will review your project and get in touch within 24 hours!`,
       targetEmail: TARGET_EMAIL,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[Contact API Error]:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'An unexpected error occurred while processing your request.' },
+      {
+        success: false,
+        error: error instanceof Error ? error.message : 'An unexpected error occurred while processing your request.',
+      },
       { status: 500 }
     );
   }

@@ -101,8 +101,8 @@ export default function Footer() {
                 <div className="space-y-1">
                   <div><span className="text-slate-400">Technical:</span> <a href="tel:+639222401919" className="hover:text-[#ffc000] font-medium text-white">+63 922-240-1919</a></div>
                   <div><span className="text-slate-400">Sales &amp; Marketing:</span> <a href="tel:+639681761919" className="hover:text-[#ffc000] font-medium text-white">+63 968-176-1919</a></div>
-                  <div><span className="text-slate-400">Bohol:</span> <a href="tel:+639683882510" className="hover:text-[#ffc000] font-medium text-white">(0968) 388-2510</a></div>
-                  <div><span className="text-slate-400">Davao:</span> <a href="tel:+63822242785" className="hover:text-[#ffc000] font-medium text-white">(082) 224-2785</a></div>
+                  <div><span className="text-slate-400">Bohol:</span> <a href="tel:+639175731919" className="hover:text-[#ffc000] font-medium text-white">0917 573 1919</a></div>
+                  <div><span className="text-slate-400">Davao:</span> <a href="tel:+63822242785" className="hover:text-[#ffc000] font-medium text-white">(082) 224-2785</a><br /><a href="tel:+639778211716" className="hover:text-[#ffc000] font-medium text-white">+63 977 821 1716</a></div>
                 </div>
               </li>
               <li className="flex items-center gap-2.5">

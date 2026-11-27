@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import SectionHeading from './SectionHeading';
-import { Phone, Mail, MapPin, Calculator, Send, CheckCircle2, Building, Sparkles } from 'lucide-react';
+import { MapPin, Calculator, Send, CheckCircle2, Building, Sparkles } from 'lucide-react';
+import { estimateSolarSavings, FACILITY_PROFILES, SOLAR_ESTIMATOR_ASSUMPTIONS } from '@/lib/solarEstimator';
+import type { FacilityType } from '@/lib/solarEstimator';
 
 interface QuoteContactSectionProps {
   showLocations?: boolean;
@@ -10,8 +12,8 @@ interface QuoteContactSectionProps {
 
 export default function QuoteContactSection({ showLocations = true }: QuoteContactSectionProps) {
   // Calculator state
-  const [monthlyBill, setMonthlyBill] = useState(50000); // PHP
-  const [facilityType, setFacilityType] = useState('Commercial Building');
+  const [monthlyBill, setMonthlyBill] = useState(5000); // PHP
+  const [facilityType, setFacilityType] = useState<FacilityType>('Residential');
 
   // Contact Form state
   const [formSubmitted, setFormSubmitted] = useState(false);
@@ -27,13 +29,10 @@ export default function QuoteContactSection({ showLocations = true }: QuoteConta
     message: '',
   });
 
-  // Calculate rough estimates
-  // Approx tariff: 12 PHP/kWh. 1 kWp produces ~120 kWh/month in PH.
-  const estimatedKwp = Math.max(5, Math.round((monthlyBill * 0.6) / 1440));
-  const estimatedMonthlySavings = Math.round(monthlyBill * 0.55);
-  const estimatedAnnualSavings = estimatedMonthlySavings * 12;
-  const estimated25YrSavings = estimatedAnnualSavings * 25;
-  const co2OffsetTons = Math.round(estimatedKwp * 1.25);
+  const estimate = estimateSolarSavings(monthlyBill, facilityType);
+  const formatPeso = (amount: number) => `₱${Math.round(amount).toLocaleString('en-US')}`;
+  const estimatedKwp = estimate.systemKwp;
+  const estimatedMonthlySavings = estimate.monthlySavingsPhp;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,8 +46,9 @@ export default function QuoteContactSection({ showLocations = true }: QuoteConta
         body: JSON.stringify({
           ...formData,
           monthlyBill,
+          facilityType,
           estimatedKwp,
-          estimatedMonthlySavings: `₱${estimatedMonthlySavings.toLocaleString('en-US')}/mo`,
+          estimatedSavings: `${formatPeso(estimatedMonthlySavings)}/mo`,
           formType: 'quote_calculator',
         }),
       });
@@ -59,7 +59,7 @@ export default function QuoteContactSection({ showLocations = true }: QuoteConta
       } else {
         setErrorMessage(result.error || 'Failed to submit proposal request. Please try again.');
       }
-    } catch (err) {
+    } catch {
       // Fallback: still show success on client side so client is not blocked
       setFormSubmitted(true);
     } finally {
@@ -99,22 +99,22 @@ export default function QuoteContactSection({ showLocations = true }: QuoteConta
                 <div className="flex justify-between items-center text-sm">
                   <label className="font-semibold text-slate-200">Average Monthly Electric Bill:</label>
                   <span className="text-xl font-black text-[#ffc000]">
-                    ₱{monthlyBill.toLocaleString('en-US')}
+                    {formatPeso(monthlyBill)}
                   </span>
                 </div>
                 <input
                   type="range"
-                  min="10000"
+                  min="5000"
                   max="500000"
-                  step="5000"
+                  step="1000"
                   value={monthlyBill}
                   onChange={(e) => setMonthlyBill(Number(e.target.value))}
                   className="w-full h-2.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#e51a24]"
                 />
                 <div className="flex justify-between text-[11px] text-slate-400 font-medium">
-                  <span>₱10,000</span>
+                  <span>₱5,000</span>
                   <span>₱250,000</span>
-                  <span>₱500,000+</span>
+                  <span>₱500,000</span>
                 </div>
               </div>
 
@@ -122,7 +122,7 @@ export default function QuoteContactSection({ showLocations = true }: QuoteConta
               <div className="space-y-2">
                 <label className="font-semibold text-sm text-slate-200">Facility Type:</label>
                 <div className="grid grid-cols-2 gap-2">
-                  {['Commercial Building', 'Industrial Plant', 'School / Institution', 'Resort / Hotel'].map((type) => (
+                  {FACILITY_PROFILES.map(({ type }) => (
                     <button
                       key={type}
                       type="button"
@@ -150,28 +150,52 @@ export default function QuoteContactSection({ showLocations = true }: QuoteConta
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-white/5 p-4 rounded-xl border border-white/10">
                   <span className="text-xs text-slate-400 block font-medium">Recommended System Size</span>
-                  <span className="text-2xl font-black text-white">{estimatedKwp} kWp</span>
+                  <span className="text-2xl font-black text-white">{estimatedKwp.toFixed(1)} kWp</span>
+                </div>
+
+                <div className="bg-white/5 p-4 rounded-xl border border-white/10">
+                  <span className="text-xs text-slate-400 block font-medium">Estimated Monthly Solar Generation</span>
+                  <span className="text-2xl font-black text-white">{estimate.monthlyGenerationKwh.toLocaleString('en-US')} kWh</span>
                 </div>
 
                 <div className="bg-white/5 p-4 rounded-xl border border-white/10">
                   <span className="text-xs text-slate-400 block font-medium">Est. Monthly Bill Savings</span>
-                  <span className="text-2xl font-black text-emerald-400">₱{estimatedMonthlySavings.toLocaleString('en-US')}</span>
+                  <span className="text-2xl font-black text-emerald-400">{formatPeso(estimate.monthlySavingsPhp)}</span>
+                </div>
+
+                <div className="bg-white/5 p-4 rounded-xl border border-white/10">
+                  <span className="text-xs text-slate-400 block font-medium">Monthly Savings Breakdown</span>
+                  <span className="text-sm font-bold text-white block">Direct use: {formatPeso(estimate.directUseSavingsPhp)}</span>
+                  <span className="text-sm font-bold text-[#ffc000] block">Export credit: {formatPeso(estimate.exportCreditPhp)}</span>
                 </div>
 
                 <div className="bg-white/5 p-4 rounded-xl border border-white/10">
                   <span className="text-xs text-slate-400 block font-medium">25-Year Cumulative Savings</span>
-                  <span className="text-xl font-black text-[#ffc000]">₱{(estimated25YrSavings / 1000000).toFixed(1)}M</span>
+                  <span className="text-xl font-black text-[#ffc000]">{formatPeso(estimate.cumulative25YearSavingsPhp)}</span>
                 </div>
 
                 <div className="bg-white/5 p-4 rounded-xl border border-white/10">
-                  <span className="text-xs text-slate-400 block font-medium">Annual CO2 Offset</span>
-                  <span className="text-xl font-black text-sky-400">{co2OffsetTons} Tons/Yr</span>
+                  <span className="text-xs text-slate-400 block font-medium">Estimated Annual CO₂ Offset</span>
+                  <span className="text-xl font-black text-sky-400">{estimate.annualCo2OffsetTonnes.toFixed(2)} tons/year</span>
                 </div>
               </div>
 
-              <p className="text-[11px] text-slate-400 text-center italic">
-                *Preliminary estimate. Actual system generation depends on final engineering shade analysis and roof angle.
-              </p>
+              {estimate.exceedsIndicativeNetMeteringLimit && (
+                <p className="text-[11px] text-amber-200 bg-amber-400/10 border border-amber-300/20 rounded-lg p-3">
+                  This indicative size exceeds 100 kW. Net-metering eligibility and export compensation may differ at this scale; confirm the applicable interconnection rules with your distribution utility.
+                </p>
+              )}
+
+              <details className="text-[11px] text-slate-300 bg-white/5 border border-white/10 rounded-xl p-3">
+                <summary className="cursor-pointer font-semibold text-slate-200">Assumptions used for this estimate</summary>
+                <div className="space-y-2 pt-2 leading-relaxed">
+                  <p>{estimate.facilityProfile.loadAssumption} Sizing targets {Math.round(estimate.facilityProfile.sizingGenerationShare * 100)}% of monthly electricity use; estimated direct daytime use is {Math.round(estimate.facilityProfile.daytimeSelfUse * 100)}% of generated solar energy.</p>
+                  <p>Generation uses a Philippine country-average PVOUT baseline of {SOLAR_ESTIMATOR_ASSUMPTIONS.philippinesPvoutKwhPerKwpPerDay} kWh/kWp/day. PVOUT is modeled practical output, so no additional blanket system-loss factor is applied. No site-specific location, shade, roof direction, tilt, or monthly seasonality is modeled.</p>
+                  <p>Savings use an illustrative retail rate of ₱{SOLAR_ESTIMATOR_ASSUMPTIONS.retailRatePhpPerKwh.toFixed(2)}/kWh and export credit of ₱{SOLAR_ESTIMATOR_ASSUMPTIONS.exportCreditPhpPerKwh.toFixed(2)}/kWh. Eligible exports are valued separately at an assumed DU blended-generation credit, not at the full retail rate; actual credits vary by utility.</p>
+                  <p>The 25-year total applies {SOLAR_ESTIMATOR_ASSUMPTIONS.annualDegradation * 100}% annual generation degradation and holds rates flat. It excludes tariff escalation, maintenance, inverter replacement, financing, and taxes. CO₂ uses the DOE 2022–2024 Luzon–Visayas wind/solar grid factor of {SOLAR_ESTIMATOR_ASSUMPTIONS.co2GridFactorTonnesPerMwh} tCO₂/MWh; Mindanao differs.</p>
+                  <p>Preliminary estimate only. Actual results require the current bill tariff, operating schedule, site survey, structural review, shade analysis, system design, and distribution-utility approval.</p>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -193,7 +217,7 @@ export default function QuoteContactSection({ showLocations = true }: QuoteConta
                   <div className="space-y-1">
                     <h4 className="text-xl font-bold text-[#091833]">Proposal Request Received!</h4>
                     <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                      Thank you! Your solar proposal request for <span className="font-bold text-[#091833]">~{estimatedKwp} kWp (~₱{monthlyBill.toLocaleString('en-US')}/mo bill)</span> has been forwarded to our engineering team at <span className="font-bold text-[#0b7337]">info@ggautomation.tech</span>.
+                      Thank you! Your solar proposal request for <span className="font-bold text-[#091833]">~{estimatedKwp.toFixed(1)} kWp ({formatPeso(monthlyBill)}/mo bill)</span> has been forwarded to our engineering team at <span className="font-bold text-[#0b7337]">info@ggautomation.tech</span>.
                     </p>
                     <p className="text-xs text-slate-500 pt-1">
                       Our PRC-licensed engineers will prepare your preliminary 3D simulation and contact you within 24 hours.
@@ -377,7 +401,7 @@ export default function QuoteContactSection({ showLocations = true }: QuoteConta
                   Salazar St., Ubujan, Tagbilaran City, Bohol (20m Before Nissan Car Display)
                 </p>
                 <div className="pt-2 text-xs font-semibold text-[#091833] space-y-1">
-                  <p>Phone: <a href="tel:+639683882510" className="text-[#e51a24] hover:underline">(0968) 388-2510</a></p>
+                  <p>Phone: <a href="tel:+639175731919" className="text-[#e51a24] hover:underline">0917 573 1919</a></p>
                   <p>Email: <a href="mailto:info@ggautomation.tech" className="hover:text-[#e51a24]">info@ggautomation.tech</a></p>
                 </div>
               </div>
@@ -397,6 +421,7 @@ export default function QuoteContactSection({ showLocations = true }: QuoteConta
                 </p>
                 <div className="pt-2 text-xs font-semibold text-[#091833] space-y-1">
                   <p>Phone: <a href="tel:+63822242785" className="text-[#e51a24] hover:underline">(082) 224-2785</a></p>
+                  <p><a href="tel:+639778211716" className="text-[#e51a24] hover:underline">+63 977 821 1716</a></p>
                   <p>Email: sales@ggautomation.tech</p>
                 </div>
               </div>

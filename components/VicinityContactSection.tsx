@@ -67,10 +67,10 @@ const locations: LocationItem[] = [
     address: 'Salazar St., Ubujan, Tagbilaran City, Bohol (20m Before Nissan Car Display)',
     city: 'Ubujan, Tagbilaran City, Bohol',
     coverage: 'Bohol Province, Panglao Resorts & Island Micro-grids',
-    phone: '(0968) 388-2510',
-    phoneLink: 'tel:+639683882510',
+    phone: '0917 573 1919',
+    phoneLink: 'tel:+639175731919',
     phones: [
-      { number: '(0968) 388-2510', link: 'tel:+639683882510' },
+      { number: '0917 573 1919', link: 'tel:+639175731919' },
     ],
     email: 'info@ggautomation.tech',
     hours: 'Mon – Sat: 8:30 AM – 5:00 PM',
@@ -89,6 +89,7 @@ const locations: LocationItem[] = [
     phoneLink: 'tel:+63822242785',
     phones: [
       { number: '(082) 224-2785', link: 'tel:+63822242785' },
+      { number: '+63 977 821 1716', link: 'tel:+639778211716' },
     ],
     email: 'sales@ggautomation.tech',
     hours: 'Mon – Sat: 8:00 AM – 5:00 PM',
